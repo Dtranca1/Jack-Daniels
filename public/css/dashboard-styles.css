@@ -732,3 +732,14 @@
   opacity: .62;
   text-decoration: line-through;
 }
+
+/* Optional end-date field for recurring events, tasks, and reminders. */
+.recurrence-controls input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.recurrence-controls input:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}

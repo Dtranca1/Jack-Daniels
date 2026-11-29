@@ -96,6 +96,8 @@
                 <option value="weekly" selected>Weekly</option>
                 <option value="monthly">Monthly</option>
               </select>
+              <label for="eventRecurrenceEndDate">Repeat until (optional)</label>
+              <input id="eventRecurrenceEndDate" name="recurrenceEndDate" type="date" disabled>
             </div>
     <!-- Event form actions --> 
             <p class="event-form-message" id="eventFormMessage" role="status" aria-live="polite"></p>
@@ -145,6 +147,8 @@
                 <option value="weekly" selected>Weekly</option>
                 <option value="monthly">Monthly</option>
               </select>
+              <label for="taskRecurrenceEndDate">Repeat until (optional)</label>
+              <input id="taskRecurrenceEndDate" name="recurrenceEndDate" type="date" disabled>
             </div>
               <p class="event-form-message" id="taskFormMessage" role="status"></p>
               <div class="event-form-actions">
@@ -175,6 +179,8 @@
                 <option value="weekly" selected>Weekly</option>
                 <option value="monthly">Monthly</option>
               </select>
+              <label for="reminderRecurrenceEndDate">Repeat until (optional)</label>
+              <input id="reminderRecurrenceEndDate" name="recurrenceEndDate" type="date" disabled>
             </div>
               <p class="event-form-message" id="reminderFormMessage" role="status"></p>
               <div class="event-form-actions">
@@ -369,8 +375,11 @@
     ['event', 'task', 'reminder'].forEach(prefix => {
       const repeat = document.getElementById(`${prefix}Recurring`);
       const frequency = document.getElementById(`${prefix}RecurrenceFrequency`);
+      const endDate = document.getElementById(`${prefix}RecurrenceEndDate`);
       repeat.addEventListener('change', () => {
         frequency.disabled = !repeat.checked;
+        endDate.disabled = !repeat.checked;
+        if (!repeat.checked) endDate.value = '';
       });
     });
 
@@ -389,6 +398,19 @@
       values.recurrenceFrequency = values.recurring
         ? (values.recurrenceFrequency || 'weekly')
         : null;
+      values.recurrenceEndDate = values.recurring
+        ? (values.recurrenceEndDate || null)
+        : null;
+      const firstDueDate = form === taskForm
+        ? (values.deadline || '')
+        : (values.dueRem || '');
+      if (values.recurring && values.recurrenceEndDate && firstDueDate &&
+          values.recurrenceEndDate < String(firstDueDate).slice(0, 10)) {
+        messageElement.textContent = 'The repeat-until date must be on or after the first due date.';
+        submitButton.disabled = false;
+        submitButton.textContent = oldText;
+        return;
+      }
       if ('cID' in values) values.cID = values.cID ? Number(values.cID) : null;
       try {
         const response = await fetch(`http://localhost:3000${endpoint}`, {
@@ -581,33 +603,50 @@
       return dateOnly ? day : `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
-    function advanceOccurrence(date, frequency) {
-      const next = new Date(date.getTime());
-      if (frequency === 'daily') next.setDate(next.getDate() + 1);
-      else if (frequency === 'monthly') {
-        const originalDay = next.getDate();
+    function normalizeRecurrenceFrequency(frequency) {
+      const value = String(frequency || 'weekly').trim().toLowerCase();
+      if (value === 'day' || value === 'daily') return 'daily';
+      if (value === 'month' || value === 'monthly') return 'monthly';
+      if (value === 'week' || value === 'weekly') return 'weekly';
+      return 'weekly';
+    }
+
+    // Calculate from the original date and occurrence number. This prevents
+    // month-end dates (29th-31st) from drifting after a shorter month.
+    function getOccurrenceDate(originalDate, frequency, occurrenceNumber) {
+      const next = new Date(originalDate.getTime());
+      const normalizedFrequency = normalizeRecurrenceFrequency(frequency);
+
+      if (normalizedFrequency === 'daily') {
+        next.setDate(originalDate.getDate() + occurrenceNumber);
+      } else if (normalizedFrequency === 'monthly') {
+        const originalDay = originalDate.getDate();
+        const targetMonth = originalDate.getMonth() + occurrenceNumber;
         next.setDate(1);
-        next.setMonth(next.getMonth() + 1);
+        next.setMonth(targetMonth);
         const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
         next.setDate(Math.min(originalDay, lastDay));
       } else {
-        next.setDate(next.getDate() + 7);
+        next.setDate(originalDate.getDate() + (7 * occurrenceNumber));
       }
       return next;
     }
 
     // Expand recurring database records into visible FullCalendar occurrences.
     // The original database row remains the single source record.
-    function expandOccurrences(record, startValue, endValue, frequency, recurring, rangeStart, rangeEnd) {
+    function expandOccurrences(record, startValue, endValue, frequency, recurring, recurrenceEndDate, rangeStart, rangeEnd) {
       const firstStart = parseLocalDate(startValue);
       if (!firstStart) return [];
       const firstEnd = endValue ? parseLocalDate(endValue) : null;
       const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(String(startValue));
       const duration = firstEnd ? firstEnd.getTime() - firstStart.getTime() : 0;
+      const repeatUntil = recurrenceEndDate ? parseLocalDate(String(recurrenceEndDate).slice(0, 10)) : null;
+      if (repeatUntil) repeatUntil.setHours(23, 59, 59, 999);
       const output = [];
-      let occurrence = new Date(firstStart.getTime());
+      const normalizedFrequency = normalizeRecurrenceFrequency(frequency);
       let count = 0;
-      while (occurrence < rangeEnd && count < 10000) {
+      let occurrence = new Date(firstStart.getTime());
+      while (occurrence < rangeEnd && (!repeatUntil || occurrence <= repeatUntil) && count < 10000) {
         const occurrenceEnd = firstEnd ? new Date(occurrence.getTime() + duration) : null;
         if (occurrenceEnd ? occurrenceEnd >= rangeStart : occurrence >= rangeStart) {
           output.push({
@@ -617,8 +656,8 @@
           });
         }
         if (!recurring) break;
-        occurrence = advanceOccurrence(occurrence, frequency || 'weekly');
         count += 1;
+        occurrence = getOccurrenceDate(firstStart, normalizedFrequency, count);
       }
       return output;
     }
@@ -689,7 +728,8 @@
             const categoryColor = item.colorCat || '#303fe8';
             const occurrences = expandOccurrences(
               item, rawStart, rawEnd, item.recurrenceFrequency,
-              Boolean(item.recurring) && !Boolean(item.doneE), info.start, info.end
+              Boolean(item.recurring) && !Boolean(item.doneE), item.recurrenceEndDate,
+              info.start, info.end
             );
             return occurrences.map((occurrence, index) => ({
               id: `event-${item.eID}-${index}`,
@@ -717,7 +757,8 @@
             const rawDate = item.deadline || item.dueT || item.dueDate || item.date || '';
             const occurrences = expandOccurrences(
               item, rawDate, null, item.recurrenceFrequency,
-              Boolean(item.recurring) && !Boolean(item.doneT), info.start, info.end
+              Boolean(item.recurring) && !Boolean(item.doneT), item.recurrenceEndDate,
+              info.start, info.end
             );
             const categoryColor = categoryColors.get(String(item.cID)) || '#2878b5';
             return occurrences.map((occurrence, index) => ({
@@ -743,7 +784,8 @@
             const rawDate = item.dueRem || item.remindT || item.reminderT || item.reminderDate || item.date || '';
             const occurrences = expandOccurrences(
               item, rawDate, null, item.recurrenceFrequency,
-              Boolean(item.recurring) && !Boolean(item.doneR), info.start, info.end
+              Boolean(item.recurring) && !Boolean(item.doneR), item.recurrenceEndDate,
+              info.start, info.end
             );
             const categoryColor = categoryColors.get(String(item.cID)) || '#9a5bb5';
             return occurrences.map((occurrence, index) => ({
@@ -804,6 +846,8 @@
       const date = String(formData.get('date') || '');
       const startTime = String(formData.get('startTime') || '');
       const endTime = String(formData.get('endTime') || '');
+      const recurrenceEndDate = String(formData.get('recurrenceEndDate') || '') || null;
+      const isRecurringEvent = document.getElementById('eventRecurring').checked;
       const description = String(formData.get('description') || '').trim();
       const cIDValue = String(formData.get('cID') || '');
       const cID = cIDValue ? Number(cIDValue) : null;
@@ -815,7 +859,11 @@
         return;
       }
 
-      // Validate the event times.
+      // Validate event time and recurrence range.
+      if (isRecurringEvent && recurrenceEndDate && recurrenceEndDate < date) {
+        eventFormMessage.textContent = 'The repeat-until date must be on or after the event date.';
+        return;
+      }
       if (startTime && endTime && endTime <= startTime) {
         eventFormMessage.textContent = 'The end time must be later than the start time.';
         return;
@@ -843,9 +891,10 @@
             startT,
             endT,
             cID,
-            recurring: document.getElementById('eventRecurring').checked,
-            recurrenceFrequency: document.getElementById('eventRecurring').checked
+            recurring: isRecurringEvent,
+            recurrenceFrequency: isRecurringEvent
               ? document.getElementById('eventRecurrenceFrequency').value : null,
+            recurrenceEndDate: isRecurringEvent ? recurrenceEndDate : null,
             location: null
           })
         });
