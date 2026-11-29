@@ -83,7 +83,7 @@
                 const result = await response.json().catch(() => ({}));
 
                 if (!response.ok) {
-                    throw new Error(result.message || "Login failed. Check your email and password.");
+                    throw new Error(result.error || result.message || "Login failed. Check your email and password.");
                 }
 
                 // Redirect only after the server confirms a successful login.
@@ -98,8 +98,6 @@
                 submitButton.value = "Login";
             }
         });
-        sessionStorage.setItem('loggedInUID', user.uID);
-        sessionStorage.setItem('loggedInEmail', user.email);
     </script>
 </body>
 </html>
