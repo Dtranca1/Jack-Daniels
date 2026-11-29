@@ -669,3 +669,66 @@
     white-space: normal;
   }
 }
+
+
+/* Recurrence controls shared by event, task, and reminder forms. */
+.recurrence-controls {
+  display: grid;
+  gap: 6px;
+  margin: 5px 0 8px;
+  padding: 10px;
+  border: 1px solid #b8b8b8;
+  border-radius: 8px;
+  background: #f3f3f3;
+}
+#eventForm .recurrence-controls .recurrence-toggle,
+#taskForm .recurrence-controls .recurrence-toggle,
+#reminderForm .recurrence-controls .recurrence-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+#eventForm .recurrence-controls input[type="checkbox"],
+#taskForm .recurrence-controls input[type="checkbox"],
+#reminderForm .recurrence-controls input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #303fe8;
+}
+.recurrence-controls select:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Completion and recurrence indicators in the planner pop-out. */
+.planner-complete-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  color: rgba(255,255,255,.9);
+  font: 12px Arial, sans-serif;
+  cursor: pointer;
+}
+.planner-complete-control input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #70c58a;
+}
+.planner-item-completed .planner-item-title {
+  text-decoration: line-through;
+  opacity: .7;
+}
+.planner-item-repeat {
+  color: #d7ddff;
+  font: 11px Arial, sans-serif;
+  text-transform: capitalize;
+}
+.calendar-item-completed {
+  opacity: .62;
+  text-decoration: line-through;
+}
