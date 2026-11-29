@@ -1,19 +1,15 @@
-/**
- * File: dbserver.js
- * Purpose: Initializes the synchronous SQLite database connection (remindme.db),
- *          enforces foreign key constraints, and creates the core relational tables
- *          (User, Category, Reminder, Task, Event) if they do not already exist.
- * Dependencies: node:sqlite, path
- */
-
-// imports sqlite 3 package so the node.js can work with the SQL Database
+// imports sqlite package so the node.js can work with the SQL Database
 const {DatabaseSync} = require("node:sqlite");
-//opens SQL Databse file names remindme.db
-//if it doesn't exist it will create a new one
-const path = require('path');
-const db = new DatabaseSync(path.join(__dirname, 'remindme.db'));  // absolute path since it would make a new db in /backend, we want it in root dir
+// uses Railway persistent volume when deployed
+// uses local remindme.db when running on your computer
+const dbPath = process.env.RAILWAY_VOLUME_MOUNT_PATH
+    ? `${process.env.RAILWAY_VOLUME_MOUNT_PATH}/remindme.db`
+    : "./remindme.db";
 
-//makes sqlite enforce relationships
+// opens the SQLite database
+const db = new DatabaseSync(dbPath);
+
+// makes SQLite enforce foreign key relationships
 db.exec("PRAGMA foreign_keys = ON;");
 
 //print output to know we are connected to the DB
@@ -50,6 +46,7 @@ db.exec(`
         colorCat TEXT,
     --stores date and time when created
         CreatedD DATETIME DEFAULT CURRENT_TIMESTAMP,
+
     --connects Category.uID to User.uID
         FOREIGN KEY (uID) REFERENCES User(uID)
     )
@@ -60,7 +57,7 @@ db.exec(`
     CREATE TABLE IF NOT EXISTS Reminder (
     --id for each reminder
         rID INTEGER PRIMARY KEY AUTOINCREMENT,
-    --dentifies the user who owns the reminder
+    --identifies the user who owns the reminder
         uID INTEGER NOT NULL,
     --identifies the category the reminder belongs
         cID INTEGER,
@@ -74,6 +71,8 @@ db.exec(`
         priority TEXT,
     -- stores whether the reminder is repeating
         recurring BOOLEAN DEFAULT FALSE,
+    --stores monthly,weekly daily recurring type
+        recurringT  TEXT,
     --stores wether the reminder is completed
         doneR BOOLEAN DEFAULT FALSE,
     --stores date and time when reminder was last updated
@@ -101,6 +100,8 @@ db.exec(`
         desc TEXT,
     --stores whether the task is repeating
         recurring BOOLEAN DEFAULT FALSE,
+    --stores monthly,weekly daily recurring type
+        recurringT  TEXT,
     --stores optional location for the task
         location TEXT,
     --stores whether the task is done
@@ -111,6 +112,8 @@ db.exec(`
         uAT DATETIME DEFAULT CURRENT_TIMESTAMP,
     --stores deadline of the task
         deadline DATETIME,
+
+
     --connects task to user
         FOREIGN KEY (uID) REFERENCES User(uID),
     --connects task to category
@@ -137,6 +140,8 @@ db.exec(`
         endT DATETIME NOT NULL,
     --stores whether the event is repeating
         recurring BOOLEAN DEFAULT FALSE,
+    --stores monthly,weekly daily recurring type
+        recurringT  TEXT,
     --stores optional location for event
         location TEXT,
     --stores whether the event is finished
@@ -151,26 +156,4 @@ db.exec(`
     )
 `);
 
-/*
-// test if all five tables are made 
-const tables = db.prepare(`
-   SELECT name 
-   FROM sqlite_master
-   where type  = 'table'
-   AND name not like 'sqlite_%'
-  ` ).all();
-
-console.log(tables);
-
-//Insert a user 
-const aUser = db.prepare(`
-    INSERT INTO User (firstN,LastN,email,passH)
-    VALUES (?,?,?,?)
-     `);
-
-aUser.run("Michael", "Camaj","michaelcamaj@oakland.edu","test_hash");
-console.log("User added success!");
-*/
-
-// export db connection so other files can use it
 module.exports = db;

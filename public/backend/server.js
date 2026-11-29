@@ -37,14 +37,10 @@ app.use('/api/categories', categoryRoutes);
 // mount event routes
 app.use('/api/events', eventRoutes);
 
-// health check route
-app.get('/', (req, res) => {
-    res.json({ message: "API is running successfully!" });
-});
+const path = require("path");
 
-// starts the server for Railway or local use
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server is running on port ${PORT}`);
-});
+app.use(express.static(path.join(__dirname, "..")));
 
-module.exports = { app, db };
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "..", "dashboard.html"));
+});
