@@ -166,6 +166,12 @@
               <input id="reminderTitle" name="title" type="text" maxlength="120" required>
               <label for="reminderDateTime">Reminder date and time</label>
               <input id="reminderDateTime" name="dueRem" type="datetime-local" required>
+              <label for="reminderPriority">Priority</label>
+              <select id="reminderPriority" name="priority">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
               <label for="reminderDescription">Description</label>
               <textarea id="reminderDescription" name="desc" rows="3" maxlength="1000"></textarea>
             <div class="recurrence-controls">
