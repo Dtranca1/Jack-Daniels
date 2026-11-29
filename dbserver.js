@@ -1,11 +1,3 @@
-/**
- * File: dbserver.js
- * Purpose: Initializes the synchronous SQLite database connection (remindme.db),
- *          enforces foreign key constraints, and creates the core relational tables
- *          (User, Category, Reminder, Task, Event) if they do not already exist.
- * Dependencies: node:sqlite, path
- */
-
 // imports sqlite package so the node.js can work with the SQL Database
 const {DatabaseSync} = require("node:sqlite");
 // uses Railway persistent volume when deployed
@@ -81,6 +73,8 @@ db.exec(`
         recurring BOOLEAN DEFAULT FALSE,
     --stores monthly,weekly daily recurring type
         recurringT  TEXT,
+    -- stores the date when the recurrence should stop
+        recurrenceEndDate DATETIME,
     --stores wether the reminder is completed
         doneR BOOLEAN DEFAULT FALSE,
     --stores date and time when reminder was last updated
@@ -110,6 +104,8 @@ db.exec(`
         recurring BOOLEAN DEFAULT FALSE,
     --stores monthly,weekly daily recurring type
         recurringT  TEXT,
+    -- stores the date when the recurrence should stop
+        recurrenceEndDate DATETIME,
     --stores optional location for the task
         location TEXT,
     --stores whether the task is done
@@ -150,6 +146,8 @@ db.exec(`
         recurring BOOLEAN DEFAULT FALSE,
     --stores monthly,weekly daily recurring type
         recurringT  TEXT,
+    -- stores the date when the recurrence should stop
+        recurrenceEndDate DATETIME,
     --stores optional location for event
         location TEXT,
     --stores whether the event is finished
