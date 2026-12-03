@@ -102,6 +102,7 @@
     <!-- Event form actions --> 
             <p class="event-form-message" id="eventFormMessage" role="status" aria-live="polite"></p>
             <div class="event-form-actions">
+              <button type="button" class="event-cancel" id="deleteEvent" hidden>Delete event</button>
               <button type="button" class="event-cancel" id="cancelEvent">Cancel</button>
               <button type="submit" class="event-submit" id="saveEvent">Save event</button>
             </div>
@@ -463,6 +464,62 @@
     const eventFormMessage = document.getElementById('eventFormMessage');
     const cancelEvent = document.getElementById('cancelEvent');
     const saveEventButton = document.getElementById('saveEvent');
+    const deleteEventButton = document.getElementById('deleteEvent');
+    const eventFormHeading = document.getElementById('eventFormHeading');
+    let editingEventId = null;
+    let editingEventDone = false;
+    let editingEventLocation = null;
+
+    function resetEventEditor() {
+      editingEventId = null;
+      editingEventDone = false;
+      editingEventLocation = null;
+      eventForm.reset();
+      eventFormHeading.textContent = 'New event';
+      saveEventButton.textContent = 'Save event';
+      deleteEventButton.hidden = true;
+      document.getElementById('eventRecurrenceFrequency').disabled = true;
+      document.getElementById('eventRecurrenceEndDate').disabled = true;
+      eventFormMessage.textContent = '';
+    }
+
+    function openEventEditor(calendarEvent) {
+      const props = calendarEvent.extendedProps || {};
+      const sourceStart = String(props.sourceStartT || calendarEvent.startStr || '').replace(' ', 'T');
+      const sourceEnd = String(props.sourceEndT || calendarEvent.endStr || '').replace(' ', 'T');
+      const startDate = sourceStart.slice(0, 10);
+      const startClock = sourceStart.includes('T') ? sourceStart.slice(11, 16) : '';
+      const endClock = sourceEnd.includes('T') ? sourceEnd.slice(11, 16) : '';
+      const allDay = calendarEvent.allDay || startClock === '00:00' && endClock.startsWith('23:59');
+
+      resetEventEditor();
+      editingEventId = props.recordID;
+      editingEventDone = Boolean(props.doneE);
+      editingEventLocation = props.location || null;
+      eventFormHeading.textContent = 'Edit event';
+      saveEventButton.textContent = 'Update event';
+      deleteEventButton.hidden = false;
+      document.getElementById('eventTitle').value = String(calendarEvent.title || '').replace(/^✓\s*/, '');
+      document.getElementById('eventDate').value = startDate;
+      document.getElementById('eventStartTime').value = allDay ? '' : startClock;
+      document.getElementById('eventEndTime').value = allDay ? '' : endClock;
+      document.getElementById('eventDescription').value = props.description || '';
+      document.getElementById('eventCategory').value = props.cID == null ? '' : String(props.cID);
+      document.getElementById('eventRecurring').checked = Boolean(props.recurring);
+      document.getElementById('eventRecurrenceFrequency').value = normalizeRecurrenceFrequency(props.recurringT || props.recurrenceFrequency);
+      document.getElementById('eventRecurrenceEndDate').value = props.recurrenceEndDate || '';
+      document.getElementById('eventRecurrenceFrequency').disabled = !props.recurring;
+      document.getElementById('eventRecurrenceEndDate').disabled = !props.recurring;
+      setEventFormOpen(true);
+      showCreatePanel('event');
+      document.getElementById('eventTitle').focus();
+    }
+
+    document.getElementById('eventRecurring').addEventListener('change', (event) => {
+      document.getElementById('eventRecurrenceFrequency').disabled = !event.target.checked;
+      document.getElementById('eventRecurrenceEndDate').disabled = !event.target.checked;
+    });
+
     // Toggle the add event form.
     function setEventFormOpen(open) {
       addMenu.classList.toggle('show', open);
@@ -477,8 +534,7 @@
     });
 
     cancelEvent.addEventListener('click', () => {
-      eventForm.reset();
-      eventFormMessage.textContent = '';
+      resetEventEditor();
       setEventFormOpen(false);
     });
 
@@ -762,7 +818,9 @@
                 recurrenceFrequency: getRecurrenceFrequency(item),
                 recurringT: getRecurrenceFrequency(item),
                 location: item.location || '', doneE: isDatabaseTrue(item.doneE),
-                categoryName: item.categoryName || ''
+                categoryName: item.categoryName || '',
+                sourceStartT: rawStart, sourceEndT: rawEnd,
+                recurrenceEndDate: item.recurrenceEndDate || ''
               }
             }));
           }).filter(item => item.start);
@@ -836,13 +894,19 @@
         }
       },
       eventClick: async (info) => {
+        // Keep the calendar click from bubbling to the document-level handler
+        // that closes the create menu before the edit form can be used.
+        info.jsEvent?.stopPropagation();
         const props = info.event.extendedProps || {};
         const kind = props.itemType;
-        if (!['event', 'task', 'reminder'].includes(kind)) return;
-        const completedField = kind === 'event' ? 'doneE' : (kind === 'task' ? 'doneT' : 'doneR');
+        if (kind === 'event') {
+          openEventEditor(info.event);
+          return;
+        }
+        if (!['task', 'reminder'].includes(kind)) return;
+        const completedField = kind === 'task' ? 'doneT' : 'doneR';
         const nextValue = !Boolean(props[completedField]);
-        const label = kind === 'event' ? 'event' : kind;
-        if (!window.confirm(`${nextValue ? 'Mark' : 'Reopen'} this ${label}?`)) return;
+        if (!window.confirm(`${nextValue ? 'Mark' : 'Reopen'} this ${kind}?`)) return;
         try {
           await setItemCompleted(kind, props.recordID, nextValue);
         } catch (error) {
@@ -899,8 +963,12 @@
 
       try {
         // The backend should insert this JSON into its events table and return the saved event.
-        const response = await fetch('http://localhost:3000/api/events/create', {
-          method: 'POST',
+        const response = await fetch(
+          editingEventId
+            ? `http://localhost:3000/api/events/update/${encodeURIComponent(editingEventId)}`
+            : 'http://localhost:3000/api/events/create',
+          {
+          method: editingEventId ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             uID: Number(uID),
@@ -915,7 +983,8 @@
             recurringT: isRecurringEvent
               ? normalizeRecurrenceFrequency(document.getElementById('eventRecurrenceFrequency').value) : null,
             recurrenceEndDate: isRecurringEvent ? recurrenceEndDate : null,
-            location: null
+            location: editingEventLocation,
+            doneE: editingEventDone
           })
         });
 // The API should return the inserted Event row using its database names.
@@ -929,25 +998,44 @@
         // loads it from the API and expands its recurrence. Adding it here as well
         // creates a duplicate on the first date.
         calendar.refetchEvents();
-// Reset the form and show a success message.
-        eventForm.reset();
-        document.getElementById('eventRecurrenceFrequency').disabled = true;
-        calendar.refetchEvents();
+        const wasEditing = Boolean(editingEventId);
+        resetEventEditor();
+        eventFormMessage.textContent = wasEditing ? 'Event updated successfully.' : 'Event saved successfully.';
         // Close the form after a short delay to allow the user to see the success message.
-        eventFormMessage.textContent = 'Event saved successfully.';
         setTimeout(() => {
           eventFormMessage.textContent = '';
           setEventFormOpen(false);
         }, 900);
       } catch (error) {
         eventFormMessage.textContent =
-          `${error.message} Check that the server supports POST /api/events.`;
+          `${error.message} Check that the server supports the event ${editingEventId ? 'update' : 'create'} route.`;
       } finally {
         saveEventButton.disabled = false;
-        saveEventButton.textContent = 'Save event';
+        saveEventButton.textContent = editingEventId ? 'Update event' : 'Save event';
       }
     });
 
+
+    deleteEventButton.addEventListener('click', async () => {
+      if (!editingEventId) return;
+      const eventId = editingEventId;
+      if (!window.confirm('Delete this event and all of its recurring dates?')) return;
+      deleteEventButton.disabled = true;
+      try {
+        const response = await fetch(`http://localhost:3000/api/events/delete/${encodeURIComponent(eventId)}`, {
+          method: 'DELETE'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || result.error || 'The event could not be deleted.');
+        resetEventEditor();
+        setEventFormOpen(false);
+        calendar.refetchEvents();
+      } catch (error) {
+        eventFormMessage.textContent = `${error.message} Check that the server supports DELETE /api/events/delete/:eID.`;
+      } finally {
+        deleteEventButton.disabled = false;
+      }
+    });
 
     // Open and close the separate Tasks & Reminders sidebar.
     const plannerToggle = document.getElementById('plannerToggle');

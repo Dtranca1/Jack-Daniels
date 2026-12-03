@@ -743,3 +743,64 @@
   opacity: .55;
   cursor: not-allowed;
 }
+
+
+/* Distinguish the destructive event action from ordinary form controls. */
+.event-form-actions #deleteEvent {
+  background: #a83232;
+  color: #fff;
+}
+.event-form-actions #deleteEvent:hover {
+  background: #842626;
+}
+
+
+/* Event list controls: navigate to an event or manage the saved record. */
+.sidebar-event {
+  padding: 8px;
+}
+
+.sidebar-event-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.sidebar-event-open:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .85);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.sidebar-event-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.sidebar-event-actions button {
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .18);
+  color: #fff;
+  font: 700 11px Arial, sans-serif;
+  cursor: pointer;
+}
+
+.sidebar-event-actions button:hover,
+.sidebar-event-actions button:focus-visible {
+  background: rgba(255, 255, 255, .2);
+}
+
+.sidebar-event-actions .sidebar-event-delete {
+  border-color: rgba(255, 190, 190, .75);
+  color: #ffe1e1;
+}
