@@ -900,7 +900,21 @@
         const props = info.event.extendedProps || {};
         const kind = props.itemType;
         if (kind === 'event') {
-          openEventEditor(info.event);
+          const isCompleted = isDatabaseTrue(props.doneE);
+          const actionLabel = isCompleted ? 'reopen' : 'mark complete';
+          const shouldMark = window.confirm(
+            `Choose an action for this event:\n\nOK = ${isCompleted ? 'Reopen' : 'Mark complete'}\nCancel = Edit event`
+          );
+
+          if (shouldMark) {
+            try {
+              await setItemCompleted('event', props.recordID, !isCompleted);
+            } catch (error) {
+              window.alert(error.message);
+            }
+          } else {
+            openEventEditor(info.event);
+          }
           return;
         }
         if (!['task', 'reminder'].includes(kind)) return;
