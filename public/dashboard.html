@@ -166,12 +166,6 @@
               <input id="reminderTitle" name="title" type="text" maxlength="120" required>
               <label for="reminderDateTime">Reminder date and time</label>
               <input id="reminderDateTime" name="dueRem" type="datetime-local" required>
-              <label for="reminderPriority">Priority</label>
-              <select id="reminderPriority" name="priority">
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
               <label for="reminderDescription">Description</label>
               <textarea id="reminderDescription" name="desc" rows="3" maxlength="1000"></textarea>
             <div class="recurrence-controls">
@@ -402,8 +396,9 @@
       const values = Object.fromEntries(new FormData(form).entries());
       values.recurring = Boolean(form.querySelector('[name="recurring"]')?.checked);
       values.recurrenceFrequency = values.recurring
-        ? (values.recurrenceFrequency || 'weekly')
+        ? normalizeRecurrenceFrequency(values.recurrenceFrequency || values.recurringT || 'weekly')
         : null;
+      values.recurringT = values.recurrenceFrequency;
       values.recurrenceEndDate = values.recurring
         ? (values.recurrenceEndDate || null)
         : null;
@@ -609,12 +604,25 @@
       return dateOnly ? day : `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
+    function getRecurrenceFrequency(record) {
+      // dbserver.js names this column recurringT. Keep the newer field name
+      // as a fallback so either API response format is supported.
+      return normalizeRecurrenceFrequency(
+        record?.recurringT ?? record?.recurrenceFrequency ?? record?.repeatFrequency ?? record?.recurrence_frequency
+      );
+    }
+
     function normalizeRecurrenceFrequency(frequency) {
-      const value = String(frequency || 'weekly').trim().toLowerCase();
-      if (value === 'day' || value === 'daily') return 'daily';
-      if (value === 'month' || value === 'monthly') return 'monthly';
-      if (value === 'week' || value === 'weekly') return 'weekly';
+      const value = String(frequency ?? 'weekly').trim().toLowerCase();
+      if (['day', 'daily'].includes(value)) return 'daily';
+      if (['month', 'monthly'].includes(value)) return 'monthly';
+      if (['week', 'weekly'].includes(value)) return 'weekly';
       return 'weekly';
+    }
+
+    function isDatabaseTrue(value) {
+      return value === true || value === 1 || value === '1' ||
+        String(value).toLowerCase() === 'true';
     }
 
     // Calculate from the original date and occurrence number. This prevents
@@ -646,7 +654,8 @@
       const firstEnd = endValue ? parseLocalDate(endValue) : null;
       const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(String(startValue));
       const duration = firstEnd ? firstEnd.getTime() - firstStart.getTime() : 0;
-      const repeatUntil = recurrenceEndDate ? parseLocalDate(String(recurrenceEndDate).slice(0, 10)) : null;
+      const endDateValue = recurrenceEndDate ?? record?.recurrenceEndDate ?? record?.recurringEndDate ?? record?.repeatUntil ?? record?.recurrence_end_date ?? null;
+      const repeatUntil = endDateValue ? parseLocalDate(String(endDateValue).slice(0, 10)) : null;
       if (repeatUntil) repeatUntil.setHours(23, 59, 59, 999);
       const output = [];
       const normalizedFrequency = normalizeRecurrenceFrequency(frequency);
@@ -733,8 +742,8 @@
             const rawEnd = String(item.endT || '').replace(' ', 'T');
             const categoryColor = item.colorCat || '#303fe8';
             const occurrences = expandOccurrences(
-              item, rawStart, rawEnd, item.recurrenceFrequency,
-              Boolean(item.recurring) && !Boolean(item.doneE), item.recurrenceEndDate,
+              item, rawStart, rawEnd, getRecurrenceFrequency(item),
+              isDatabaseTrue(item.recurring) && !isDatabaseTrue(item.doneE), item.recurrenceEndDate,
               info.start, info.end
             );
             return occurrences.map((occurrence, index) => ({
@@ -749,9 +758,10 @@
               classNames: item.doneE ? ['calendar-item-completed'] : [],
               extendedProps: {
                 itemType: 'event', recordID: item.eID, uID: item.uID, cID: item.cID,
-                description: item.desc || '', recurring: Boolean(item.recurring),
-                recurrenceFrequency: item.recurrenceFrequency || 'weekly',
-                location: item.location || '', doneE: Boolean(item.doneE),
+                description: item.desc || '', recurring: isDatabaseTrue(item.recurring),
+                recurrenceFrequency: getRecurrenceFrequency(item),
+                recurringT: getRecurrenceFrequency(item),
+                location: item.location || '', doneE: isDatabaseTrue(item.doneE),
                 categoryName: item.categoryName || ''
               }
             }));
@@ -762,8 +772,8 @@
           const taskCalendarEvents = taskRows.flatMap((item) => {
             const rawDate = item.deadline || item.dueT || item.dueDate || item.date || '';
             const occurrences = expandOccurrences(
-              item, rawDate, null, item.recurrenceFrequency,
-              Boolean(item.recurring) && !Boolean(item.doneT), item.recurrenceEndDate,
+              item, rawDate, null, getRecurrenceFrequency(item),
+              isDatabaseTrue(item.recurring) && !isDatabaseTrue(item.doneT), item.recurrenceEndDate,
               info.start, info.end
             );
             const categoryColor = categoryColors.get(String(item.cID)) || '#2878b5';
@@ -779,8 +789,9 @@
               extendedProps: {
                 itemType: 'task', recordID: item.tID, uID: item.uID, cID: item.cID,
                 description: item.desc || item.description || '',
-                recurring: Boolean(item.recurring),
-                recurrenceFrequency: item.recurrenceFrequency || 'weekly',
+                recurring: isDatabaseTrue(item.recurring),
+                recurrenceFrequency: getRecurrenceFrequency(item),
+                recurringT: getRecurrenceFrequency(item),
                 doneT: Boolean(item.doneT)
               }
             }));
@@ -789,8 +800,8 @@
           const reminderCalendarEvents = reminderRows.flatMap((item) => {
             const rawDate = item.dueRem || item.remindT || item.reminderT || item.reminderDate || item.date || '';
             const occurrences = expandOccurrences(
-              item, rawDate, null, item.recurrenceFrequency,
-              Boolean(item.recurring) && !Boolean(item.doneR), item.recurrenceEndDate,
+              item, rawDate, null, getRecurrenceFrequency(item),
+              isDatabaseTrue(item.recurring) && !isDatabaseTrue(item.doneR), item.recurrenceEndDate,
               info.start, info.end
             );
             const categoryColor = categoryColors.get(String(item.cID)) || '#9a5bb5';
@@ -806,8 +817,9 @@
               extendedProps: {
                 itemType: 'reminder', recordID: item.rID, uID: item.uID, cID: item.cID,
                 description: item.desc || item.description || '',
-                recurring: Boolean(item.recurring),
-                recurrenceFrequency: item.recurrenceFrequency || 'weekly',
+                recurring: isDatabaseTrue(item.recurring),
+                recurrenceFrequency: getRecurrenceFrequency(item),
+                recurringT: getRecurrenceFrequency(item),
                 doneR: Boolean(item.doneR)
               }
             }));
@@ -899,7 +911,9 @@
             cID,
             recurring: isRecurringEvent,
             recurrenceFrequency: isRecurringEvent
-              ? document.getElementById('eventRecurrenceFrequency').value : null,
+              ? normalizeRecurrenceFrequency(document.getElementById('eventRecurrenceFrequency').value) : null,
+            recurringT: isRecurringEvent
+              ? normalizeRecurrenceFrequency(document.getElementById('eventRecurrenceFrequency').value) : null,
             recurrenceEndDate: isRecurringEvent ? recurrenceEndDate : null,
             location: null
           })
@@ -911,30 +925,10 @@
         }
 
         // The API should return the inserted Event row using its database names.
-        const savedEvent = result.event || result;
-        const savedCID = savedEvent.cID ?? cID;
-        const categoryColor = categoryColors.get(String(savedCID)) || '#303fe8';
-        const savedStart = String(savedEvent.startT || startT).replace(' ', 'T');
-        const savedEnd = String(savedEvent.endT || endT).replace(' ', 'T');
-// Add the saved event to the calendar with the appropriate properties.
-        calendar.addEvent({
-          id: savedEvent.eID,
-          title: savedEvent.title || title,
-          start: savedStart,
-          end: savedEnd,
-          allDay,
-          backgroundColor: categoryColor,
-          borderColor: categoryColor,
-          textColor: categoryColor.toLowerCase() === '#f1ed2d' ? '#303030' : '#ffffff',
-          extendedProps: {
-            uID: savedEvent.uID || uID,
-            cID: savedCID,
-            description: savedEvent.desc || description,
-            recurring: Boolean(savedEvent.recurring),
-            location: savedEvent.location || '',
-            doneE: Boolean(savedEvent.doneE)
-          }
-        });
+        // Do not add the newly saved event manually here. The event source below
+        // loads it from the API and expands its recurrence. Adding it here as well
+        // creates a duplicate on the first date.
+        calendar.refetchEvents();
 // Reset the form and show a success message.
         eventForm.reset();
         document.getElementById('eventRecurrenceFrequency').disabled = true;
@@ -1033,10 +1027,10 @@
         controls.append(checkbox, checkboxText);
         card.append(title, detail, controls);
 
-        if (item.recurring) {
+        if (isDatabaseTrue(item.recurring)) {
           const repeat = document.createElement('span');
           repeat.className = 'planner-item-repeat';
-          repeat.textContent = `Repeats ${item.recurrenceFrequency || 'weekly'}`;
+          repeat.textContent = `Repeats ${getRecurrenceFrequency(item)}`;
           card.appendChild(repeat);
         }
 
