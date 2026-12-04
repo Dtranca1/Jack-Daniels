@@ -1,48 +1,44 @@
 /**
  * File: server.js
  * Purpose: Backend server instructions to make the node server function
- * Dependencies: express, ../../dbserver, cors, ./routes/auth. ./routes/tasks, ./routes/reminders, ./routes/categories, ./routes/events
  */
 
 const express = require('express');
-const db = require('../../dbserver'); // import sqlite database connection instance
+const db = require('./dbserver');
 const cors = require('cors');
-const authRoutes = require('./routes/auth'); // auth route 
-const taskRoutes = require('./routes/tasks'); // task route
-const reminderRoutes = require('./routes/reminders'); // reminder route
-const categoryRoutes = require('./routes/categories'); // category route
-const eventRoutes = require('./routes/events'); // event route
+const path = require('path');
+
+const authRoutes = require('./routes/auth');
+const taskRoutes = require('./routes/tasks');
+const reminderRoutes = require('./routes/reminders');
+const categoryRoutes = require('./routes/categories');
+const eventRoutes = require('./routes/events');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// enable CORS allowing frontend origins to call API
+// enable CORS
 app.use(cors());
 
-// middleware to parse incoming json requests
+// middleware to parse incoming JSON requests
 app.use(express.json());
 
-// mount authentication routes
+// API routes
 app.use('/api/auth', authRoutes);
-
-// mount task routes
 app.use('/api/tasks', taskRoutes);
-
-// mount reminder routes
 app.use('/api/reminders', reminderRoutes);
-
-// mount category routes
 app.use('/api/categories', categoryRoutes);
-
-// mount event routes
 app.use('/api/events', eventRoutes);
 
-// health check route
-app.get('/', (req, res) => {
-    res.json({ message: "API is running successfully!" });
+// serves frontend files from public
+app.use(express.static(path.join(__dirname, "..")));
+
+// dashboard is the homepage
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "..", "dashboard.html"));
 });
 
-// starts the server for Railway or local use
+// starts server
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server is running on port ${PORT}`);
 });
