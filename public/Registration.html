@@ -1,82 +1,107 @@
 <!DOCTYPE html>
 <html lang="en">
-    <!-- The following HTML file represents a registration page for a web application. It includes a form for users to create an account by entering their first name, last name, email, and password. JavaScript is used to handle the form submission, validate the input, and communicate with the server for account creation. -->
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Webapp Registration</title>
-    <link rel="stylesheet" type="text/css" href="styles3.css">
+    <link rel="stylesheet" href="styles3.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
 </head>
-
-<body>
-    <header>
-        <h1>Webapp</h1>
-        <p>Create an account to get started.</p>
-    </header>
-<!-- The main section of the page contains a registration form where users can input their personal information to create an account. The form includes fields for first name, last name, email, password, and password confirmation. It also provides links for users who already have an account to log in. -->
-    <main>
-        <section>
-            <form id="registration" name="registration">
-                <fieldset>
-                    <legend><strong>Create Account</strong></legend>
-
-                    <p>
-                        <label for="email">First Name:</label><br>
-                        <input type="fName" name="fName" id="fName"
-                               size="30" placeholder="First Name"
-                               autocomplete="firstName" required>
-                    </p>
-                <!-- The following script handles the registration form submission, sending the user's input to the server for account creation. It includes validation to ensure that the passwords match and provides feedback to the user based on the server's response. -->
-                    <p>
-                        <label for="lName">Last Name:</label><br>
-                        <input type="lName" name="lName" id="lName"
-                               size="30" placeholder="Last Name"
-                               autocomplete="lName" required>
-                    </p>
-
-                    <p>
-                        <label for="email">Email:</label><br>
-                        <input type="email" name="email" id="email"
-                               size="30" placeholder="Email Address"
-                               autocomplete="email" required>
-                    </p>
-
-                    <p>
-                        <label for="password">Password:</label><br>
-                        <input type="password" name="password" id="password"
-                               size="30" placeholder="Create a Password"
-                               autocomplete="new-password"
-                               minlength="8" required>
-                    </p>
-
-                    <p>
-                        <label for="confirm-password">Confirm Password:</label><br>
-                        <input type="password" id="confirm-password"
-                               size="30" placeholder="Re-enter Password"
-                               autocomplete="new-password"
-                               minlength="8" required>
-                    </p>
-<!-- The form includes a submit button for users to register and a reset button to clear the form fields. It also provides a link for users who already have an account to navigate to the login page. Feedback messages are displayed to inform users of the registration status or any errors encountered during the process. -->
-                    <p>
-                        <input id="submit" type="submit" value="Register">
-                        <input id="reset-button" type="reset" value="Reset">
-                    </p>
-
-                    <p>Already have an account? <a href="Login_updated.html">Log in</a>.</p>
-                    <p id="form-message" role="status" aria-live="polite"></p>
-                </fieldset>
-            </form>
-        </section>
-    </main>
-
-    <footer>
-        <p id="validation">
-            <a href="https://validator.w3.org/nu/" title="HTML5 Validation">
-                HTML5 Validation
-            </a>
-        </p>
-    </footer>
-    <!-- JavaScript for handling registration form submission -->
+<body class="auth-page registration-page">
+    <div class="auth-layout">
+        <main class="auth-content">
+            <header class="auth-header">
+                <p class="brand-mark">WEBAPP</p>
+                <h1>Create Your Account</h1>
+                <p class="intro-text">Set up your account to get started.</p>
+            </header>
+            <section class="form-section" aria-label="Registration form">
+                <form id="registration" name="registration" class="auth-form">
+                    <fieldset>
+                        <legend>Create Account</legend>
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="fName">First Name</label>
+                                <input type="text" name="fName" id="fName" placeholder="First Name"
+                                       autocomplete="given-name" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="lName">Last Name</label>
+                                <input type="text" name="lName" id="lName" placeholder="Last Name"
+                                       autocomplete="family-name" required>
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label for="email">Email</label>
+                            <input type="email" name="email" id="email" placeholder="Email Address"
+                                   autocomplete="email" required>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="password">Password</label>
+                                <input type="password" name="password" id="password" placeholder="Create a Password"
+                                       autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="confirm-password">Confirm Password</label>
+                                <input type="password" id="confirm-password" placeholder="Re-enter Password"
+                                       autocomplete="new-password" minlength="8" required>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <input id="submit" class="primary-button" type="submit" value="Register">
+                            <input id="reset-button" class="secondary-button" type="reset" value="Reset">
+                        </div>
+                        <p class="account-prompt">Already have an account? <a href="Login_updated.html">Log in</a>.</p>
+                        <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+                    </fieldset>
+                </form>
+            </section>
+            <footer class="auth-footer">
+                <a href="https://validator.w3.org/nu/" title="HTML5 Validation">HTML5 Validation</a>
+            </footer>
+        </main>
+        
+        <aside class="visual-panel" aria-label="Photo showcase">
+            <div class="visual-shade"></div>
+            <div class="visual-caption">
+                <span class="eyebrow">PLAN · FOCUS · ACHIEVE</span>
+                <h2>Make room for what matters.</h2>
+                <p>Bring your day into focus and keep moving forward.</p>
+            </div>
+            <div class="showcase swiper" aria-label="Rotating photo showcase">
+                <div class="swiper-wrapper">
+                  <div class="swiper-slide">
+                        <img src="https://images.pexels.com/photos/4872018/pexels-photo-4872018.jpeg" alt="Picture of a meeting room taken from outside">
+                    </div>
+                    <div class="swiper-slide">
+                        <img src="https://images.pexels.com/photos/5439162/pexels-photo-5439162.jpeg" alt="Generic bussiness meeting">
+                    </div>
+                    <div class="swiper-slide">
+                        <img src="https://images.pexels.com/photos/4964972/pexels-photo-4964972.jpeg" alt="Man in a business suit working on a laptop checking his watch">
+                    </div>
+                </div>
+                <div class="showcase-controls">
+                    <div class="swiper-pagination"></div>
+                    <div class="showcase-arrows">
+                        <button class="showcase-prev" type="button" aria-label="Previous photo">&#8592;</button>
+                        <button class="showcase-next" type="button" aria-label="Next photo">&#8594;</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script>
+        const showcase = new Swiper(".showcase", {
+            loop: true,
+            effect: "fade",
+            fadeEffect: { crossFade: true },
+            autoplay: { delay: 4200, disableOnInteraction: false, pauseOnMouseEnter: true },
+            pagination: { el: ".swiper-pagination", clickable: true },
+            navigation: { nextEl: ".showcase-next", prevEl: ".showcase-prev" }
+        });
+    </script>
     <script>
         const registrationForm = document.getElementById("registration");
 

@@ -1,57 +1,88 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- The following HTML file represents a login page for a web application. It includes a form for users to enter their email and password, and it uses JavaScript to handle the form submission and communicate with the server for authentication. -->
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Webapp Login</title>
-    <link rel="stylesheet" type="text/css" href="styles3.css">
+    <link rel="stylesheet" href="styles3.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
 </head>
-
-<body>
-    <header>
-        <h1>Webapp</h1>
-        <p>Log in to continue.</p>
-    </header>
-
-    <main>
-        <section>
-            <form id="login" name="login">
-                <fieldset>
-                    <legend><strong>Login</strong></legend>
-
-                    <p>
-                        <label for="email">Email:</label><br>
-                        <input type="email" name="email" id="email"
-                               size="30" placeholder="Email Address"
-                               autocomplete="username" required>
-                    </p>
-
-                    <p>
-                        <label for="password">Password:</label><br>
-                        <input type="password" name="password" id="password"
-                               size="30" placeholder="Password"
-                               autocomplete="current-password" required>
-                    </p>
-
-                    <p>
-                        <input id="submit" type="submit" value="Login">
-                        <input id="reset" type="reset" value="Reset">
-                    </p>
-                    <p>Don't have an account? <a href="Registration.html">Register</a>.</p>
-                    <p id="login-message" role="status" aria-live="polite"></p>
-                </fieldset>
-            </form>
-        </section>
-    </main>
-
-    <footer>
-        <p id="validation">
-            <a href="https://validator.w3.org/nu/" title="HTML5 Validation">
-                HTML5 Validation
-            </a>
-        </p>
-    </footer>
+<body class="auth-page login-page">
+    <div class="auth-layout">
+        <main class="auth-content">
+            <header class="auth-header">
+                <p class="brand-mark">WEBAPP</p>
+                <h1>Welcome Back</h1>
+                <p class="intro-text">Log in to continue.</p>
+            </header>
+            <section class="form-section" aria-label="Login form">
+                <form id="login" name="login" class="auth-form">
+                    <fieldset>
+                        <legend>Login</legend>
+                        <div class="form-field">
+                            <label for="email">Email</label>
+                            <input type="email" name="email" id="email" placeholder="Email Address"
+                                   autocomplete="username" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="password">Password</label>
+                            <input type="password" name="password" id="password" placeholder="Password"
+                                   autocomplete="current-password" required>
+                        </div>
+                        <div class="form-actions">
+                            <input id="submit" class="primary-button" type="submit" value="Login">
+                            <input id="reset" class="secondary-button" type="reset" value="Reset">
+                        </div>
+                        <p class="account-prompt">Don't have an account? <a href="Registration.html">Register</a>.</p>
+                        <p id="login-message" class="form-message" role="status" aria-live="polite"></p>
+                    </fieldset>
+                </form>
+            </section>
+            <footer class="auth-footer">
+                <a href="https://validator.w3.org/nu/" title="HTML5 Validation">HTML5 Validation</a>
+            </footer>
+        </main>
+        
+        <aside class="visual-panel" aria-label="Photo showcase">
+            <div class="visual-shade"></div>
+            <div class="visual-caption">
+                <span class="eyebrow">PLAN · FOCUS · ACHIEVE</span>
+                <h2>Make room for what matters.</h2>
+                <p>Bring your day into focus and keep moving forward.</p>
+            </div>
+            <div class="showcase swiper" aria-label="Rotating photo showcase">
+                <div class="swiper-wrapper">
+                    <div class="swiper-slide">
+                        <img src="https://images.pexels.com/photos/4872018/pexels-photo-4872018.jpeg" alt="Picture of a meeting room taken from outside">
+                    </div>
+                    <div class="swiper-slide">
+                        <img src="https://images.pexels.com/photos/5439162/pexels-photo-5439162.jpeg" alt="Generic bussiness meeting">
+                    </div>
+                    <div class="swiper-slide">
+                        <img src="https://images.pexels.com/photos/4964972/pexels-photo-4964972.jpeg" alt="Man in a business suit working on a laptop checking his watch">
+                    </div>
+                </div>
+                <div class="showcase-controls">
+                    <div class="swiper-pagination"></div>
+                    <div class="showcase-arrows">
+                        <button class="showcase-prev" type="button" aria-label="Previous photo">&#8592;</button>
+                        <button class="showcase-next" type="button" aria-label="Next photo">&#8594;</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script>
+        const showcase = new Swiper(".showcase", {
+            loop: true,
+            effect: "fade",
+            fadeEffect: { crossFade: true },
+            autoplay: { delay: 4200, disableOnInteraction: false, pauseOnMouseEnter: true },
+            pagination: { el: ".swiper-pagination", clickable: true },
+            navigation: { nextEl: ".showcase-next", prevEl: ".showcase-prev" }
+        });
+    </script>
     <script>
         // The following script handles the login form submission, sending the email and password to the server for authentication. It also manages the UI feedback during the login process.
         const loginForm = document.getElementById("login");
